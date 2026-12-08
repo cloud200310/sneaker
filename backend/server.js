@@ -1,11 +1,13 @@
-// Keep this backend's .env authoritative when Node has already loaded it.
-require('dotenv').config({
-  path: require('path').join(__dirname, '.env'),
-  override: true
+const path = require('path');
+const backendEnv = require('dotenv').config({
+  path: path.join(__dirname, '.env')
 });
+// Use the backend's database URL while keeping Railway's injected frontend URLs.
+if (backendEnv.parsed && backendEnv.parsed.DATABASE_URL) {
+  process.env.DATABASE_URL = backendEnv.parsed.DATABASE_URL;
+}
 const express = require('express');
 const cors = require('cors');
-const path = require('path');
 const bcrypt = require('bcryptjs');
 const jwt = require('jsonwebtoken');
 const pool = require('./db');
@@ -17,19 +19,21 @@ if (!process.env.JWT_SECRET || (process.env.NODE_ENV === 'production' && process
 
 const app = express();
 const port = Number(process.env.PORT) || 5000;
+const normalizeOrigin = (origin) => origin.trim().replace(/\/+$/, '');
 const allowedOrigins = new Set([
   'http://localhost:5173',
   'http://127.0.0.1:5173',
   'http://localhost:5500',
   'https://sneaker.up.railway.app',
+  'https://sneaker1.up.railway.app',
   ...[process.env.CLIENT_URL, process.env.FRONTEND_URL, process.env.RAILWAY_STATIC_URL]
     .filter(Boolean)
-    .flatMap((value) => value.split(',').map((origin) => origin.trim().replace(/\/$/, '')))
+    .flatMap((value) => value.split(',').map(normalizeOrigin))
 ]);
 
 app.use(cors({
   origin(origin, callback) {
-    if (!origin || allowedOrigins.has(origin.replace(/\/$/, ''))) return callback(null, true);
+    if (!origin || allowedOrigins.has(normalizeOrigin(origin))) return callback(null, true);
     return callback(new Error('Origin is not allowed by CORS.'));
   }
 }));
