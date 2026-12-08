@@ -1,4 +1,12 @@
+<<<<<<< HEAD
 require('dotenv').config();
+=======
+// Keep this backend's .env authoritative when Node has already loaded it.
+require('dotenv').config({
+  path: require('path').join(__dirname, '.env'),
+  override: true
+});
+>>>>>>> b57d893 (feat: initialize project with workspaces and backend setup)
 const express = require('express');
 const cors = require('cors');
 const path = require('path');
